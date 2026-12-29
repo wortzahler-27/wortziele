@@ -26,9 +26,9 @@
     <section class="time" aria-label="Aktive Zeit">
       <div class="time-title">Aktive Zeit</div>
       <div class="time-grid">
-        <div><span>Heute</span><b id="time-day">0 min</b></div>
-        <div><span>Woche</span><b id="time-week">0 min</b></div>
-        <div><span>Monat</span><b id="time-month">0 min</b></div>
+        <div id="time-day" class="tile"></div>
+        <div id="time-week" class="tile"></div>
+        <div id="time-month" class="tile"></div>
       </div>
     </section>
 
@@ -58,9 +58,15 @@
     <details id="settings" class="panel">
       <summary>Ziele &amp; Einstellungen</summary>
       <form id="goals-form" class="form">
+        <div class="sub">Wortziele</div>
         <label>Tagesziel <input type="number" min="0" step="50" name="day"></label>
         <label>Wochenziel <input type="number" min="0" step="100" name="week"></label>
         <label>Monatsziel <input type="number" min="0" step="500" name="month"></label>
+        <div class="sub">Zeitziele (aktive Minuten)</div>
+        <label>pro Tag <input type="number" min="0" step="15" name="timeDay"></label>
+        <label>pro Woche <input type="number" min="0" step="30" name="timeWeek"></label>
+        <label>pro Monat <input type="number" min="0" step="60" name="timeMonth"></label>
+        <div class="sub">Zählen</div>
 
         <label class="check"><input type="checkbox" name="subtractDeletes"> Gelöschte Wörter abziehen</label>
         <label>Große Sprünge ignorieren ab

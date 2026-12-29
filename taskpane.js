@@ -20,7 +20,7 @@
   /* ---------- Speicher ---------- */
   function defaults() {
     return {
-      goals: { day: 500, week: 2500, month: 10000 },
+      goals: { day: 500, week: 2500, month: 10000, timeDay: 60, timeWeek: 300, timeMonth: 1200 }, // Zeitziele in Minuten
       settings: { subtractDeletes: true, jumpLimit: 400 },
       days: {},   // "2026-12-14": 157
       docs: {},   // docId: { last: 1234 }
@@ -71,10 +71,12 @@
     for (let d = new Date(from); d < toExcl; d = addDays(d, 1)) s += state.active[dayKey(d)] || 0;
     return s;
   }
-  function fmtTime(sec) {
+  function fmtTime(sec, short) {
     const min = Math.floor(sec / 60);
     if (min < 60) return `${min} min`;
-    return `${Math.floor(min / 60)} h ${pad(min % 60)} min`;
+    const h = Math.floor(min / 60), m = min % 60;
+    if (m === 0) return `${h} h`;
+    return short ? `${h}:${pad(m)} h` : `${h} h ${pad(m)} min`;
   }
 
   /* ---------- Aktive Zeit ----------
@@ -176,7 +178,8 @@
     const size = 120, sw = big ? 11 : 10, r = (size - sw) / 2 - 1, c = 2 * Math.PI * r;
     const p = goal > 0 ? Math.min(value / goal, 1) : 0;
     const done = goal > 0 && value >= goal;
-    el.className = "ring" + (done ? " done" : "");
+    el.classList.add("ring");
+    el.classList.toggle("done", done);
     el.innerHTML = `
       <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="${label}: ${value} von ${goal} Wörtern${done ? ", Ziel erreicht" : ""}">
         <circle class="track" cx="60" cy="60" r="${r}" fill="none" stroke-width="${sw}"/>
@@ -230,7 +233,8 @@
     if (v === "days") for (let i = 13; i >= 0; i--) { const d = addDays(today, -i); ranges.push([d, addDays(d, 1)]); }
     else if (v === "weeks") { const ws = startOfWeek(now); for (let i = 7; i >= 0; i--) { const s = addDays(ws, -7 * i); ranges.push([s, addDays(s, 7)]); } }
     else for (let i = 5; i >= 0; i--) { const s = new Date(now.getFullYear(), now.getMonth() - i, 1); ranges.push([s, new Date(s.getFullYear(), s.getMonth() + 1, 1)]); }
-    return seriesFor(v).map((d, i) => Object.assign({}, d, { value: Math.round(sumActive(ranges[i][0], ranges[i][1]) / 60), goal: 0 }));
+    const g = v === "days" ? state.goals.timeDay : v === "weeks" ? state.goals.timeWeek : state.goals.timeMonth;
+    return seriesFor(v).map((d, i) => Object.assign({}, d, { value: Math.round(sumActive(ranges[i][0], ranges[i][1]) / 60), goal: g || 0 }));
   }
 
   function renderChart() {
@@ -269,10 +273,9 @@
     });
     if (goal > 0) {
       s += `<line class="goal-line" x1="${m.l}" x2="${W - m.r}" y1="${y(goal)}" y2="${y(goal)}"/>`;
-      s += `<text class="goal-label" x="${W - m.r}" y="${y(goal) - 4}" text-anchor="end">Ziel ${nf.format(goal)}</text>`;
+      s += `<text class="goal-label" x="${m.l + 2}" y="${y(goal) - 4}" text-anchor="start">Ziel ${isTime ? fmtTime(goal * 60) : nf.format(goal)}</text>`;
     }
-    s += `</svg>` + (isTime ? `<div class="legend"><span>Aktive Minuten</span></div>` :
-      `<div class="legend"><span><i style="background:var(--progress)"></i>unter Ziel</span><span><i style="background:var(--good)"></i>✓ Ziel erreicht</span></div>`);
+    s += `</svg><div class="legend">${isTime ? "<span>Aktive Minuten</span>" : ""}<span><i style="background:var(--progress)"></i>unter Ziel</span><span><i style="background:var(--good)"></i>✓ Ziel erreicht</span></div>`;
     el.innerHTML = s;
 
     // Tooltip
@@ -281,7 +284,7 @@
       const d = data[+g.dataset.i];
       g.addEventListener("mousemove", (ev) => {
         const pct = d.goal > 0 ? Math.round((d.value / d.goal) * 100) : 0;
-        tip.innerHTML = isTime ? `<b>${d.label}</b><br>${fmtTime(d.value * 60)} aktiv`
+        tip.innerHTML = isTime ? `<b>${d.label}</b><br>${fmtTime(d.value * 60)} aktiv${d.goal > 0 ? ` · ${pct} % vom Ziel` : ""}`
           : `<b>${d.label}</b><br>${nf.format(d.value)} Wörter · ${pct} % vom Ziel`;
         tip.hidden = false;
         const tw = tip.offsetWidth;
@@ -293,8 +296,8 @@
 
     // Tabelle
     document.getElementById("table").innerHTML =
-      (isTime ? `<tr><th>Zeitraum</th><th class="n">Aktive Zeit</th></tr>` +
-        data.slice().reverse().map((d) => `<tr><td>${d.label}</td><td class="n">${fmtTime(d.value * 60)}</td></tr>`).join("")
+      (isTime ? `<tr><th>Zeitraum</th><th class="n">Aktive Zeit</th><th class="n">Ziel</th></tr>` +
+        data.slice().reverse().map((d) => `<tr><td>${d.label}</td><td class="n">${fmtTime(d.value * 60)}</td><td class="n">${d.goal > 0 && d.value >= d.goal ? "✓" : fmtTime(d.goal * 60)}</td></tr>`).join("")
       : `<tr><th>Zeitraum</th><th class="n">Wörter</th><th class="n">Ziel</th></tr>` +
         data.slice().reverse().map((d) =>
           `<tr><td>${d.label}</td><td class="n">${nf.format(d.value)}</td><td class="n">${d.goal > 0 && d.value >= d.goal ? "✓" : nf.format(d.goal)}</td></tr>`).join(""));
@@ -306,10 +309,20 @@
     ring(document.getElementById("ring-week"), t.week, state.goals.week, "Woche", false);
     ring(document.getElementById("ring-month"), t.month, state.goals.month, "Monat", false);
     const now = new Date(), today = startOfDay(now), tomorrow = addDays(today, 1);
-    document.getElementById("time-day").textContent = fmtTime(state.active[dayKey(today)] || 0);
-    document.getElementById("time-week").textContent = fmtTime(sumActive(startOfWeek(now), tomorrow));
-    document.getElementById("time-month").textContent = fmtTime(sumActive(new Date(now.getFullYear(), now.getMonth(), 1), tomorrow));
+    timeTile("time-day", "Heute", state.active[dayKey(today)] || 0, state.goals.timeDay);
+    timeTile("time-week", "Woche", sumActive(startOfWeek(now), tomorrow), state.goals.timeWeek);
+    timeTile("time-month", "Monat", sumActive(new Date(now.getFullYear(), now.getMonth(), 1), tomorrow), state.goals.timeMonth);
     if (document.getElementById("details").open) renderChart();
+  }
+
+  function timeTile(id, label, sec, goalMin) {
+    const el = document.getElementById(id);
+    const goalSec = (goalMin || 0) * 60;
+    const done = goalSec > 0 && sec >= goalSec;
+    const p = goalSec > 0 ? Math.min(sec / goalSec, 1) : 0;
+    el.className = "tile" + (done ? " done" : "");
+    el.innerHTML = `<span>${done ? "✓ " : ""}${label}</span><b>${fmtTime(sec, true)}</b>` +
+      (goalSec > 0 ? `<small>/ ${fmtTime(goalSec, true)}</small><div class="mini"><i style="width:${p * 100}%"></i></div>` : "");
   }
 
   let toastTimer;
@@ -324,6 +337,7 @@
   function fillForm() {
     const f = document.getElementById("goals-form");
     f.day.value = state.goals.day; f.week.value = state.goals.week; f.month.value = state.goals.month;
+    f.timeDay.value = state.goals.timeDay; f.timeWeek.value = state.goals.timeWeek; f.timeMonth.value = state.goals.timeMonth;
     f.subtractDeletes.checked = !!state.settings.subtractDeletes;
     f.jumpLimit.value = state.settings.jumpLimit;
     if (inOffice) f.autostart.checked = !!Office.context.document.settings.get("Office.AutoShowTaskpaneWithDocument");
@@ -335,7 +349,8 @@
     f.addEventListener("submit", (e) => {
       e.preventDefault();
       state = load();
-      state.goals = { day: +f.day.value || 0, week: +f.week.value || 0, month: +f.month.value || 0 };
+      state.goals = { day: +f.day.value || 0, week: +f.week.value || 0, month: +f.month.value || 0,
+        timeDay: +f.timeDay.value || 0, timeWeek: +f.timeWeek.value || 0, timeMonth: +f.timeMonth.value || 0 };
       state.settings.subtractDeletes = f.subtractDeletes.checked;
       state.settings.jumpLimit = +f.jumpLimit.value || 0;
       save(state);
