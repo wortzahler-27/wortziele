@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wortziele</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <link rel="stylesheet" href="taskpane.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Wortziele</h1>
+    <span id="status" class="status" title="Status">●</span>
+  </header>
+
+  <main id="app">
+    <!-- Ringe -->
+    <section class="rings">
+      <div class="ring-main" id="ring-day"></div>
+      <div class="ring-side">
+        <div id="ring-week"></div>
+        <div id="ring-month"></div>
+      </div>
+    </section>
+
+    <section class="time" aria-label="Aktive Zeit">
+      <div class="time-title">Aktive Zeit</div>
+      <div class="time-grid">
+        <div><span>Heute</span><b id="time-day">0 min</b></div>
+        <div><span>Woche</span><b id="time-week">0 min</b></div>
+        <div><span>Monat</span><b id="time-month">0 min</b></div>
+      </div>
+    </section>
+
+    <p id="toast" class="toast" hidden></p>
+
+    <!-- Details mit Diagrammen -->
+    <details id="details" class="panel">
+      <summary>Verlauf</summary>
+      <div class="tabs metric" role="tablist">
+        <button role="tab" data-metric="words" aria-selected="true">Wörter</button>
+        <button role="tab" data-metric="time" aria-selected="false">Aktive Zeit</button>
+      </div>
+      <div class="tabs view" role="tablist">
+        <button role="tab" data-view="days" aria-selected="true">Tage</button>
+        <button role="tab" data-view="weeks" aria-selected="false">Wochen</button>
+        <button role="tab" data-view="months" aria-selected="false">Monate</button>
+      </div>
+      <div id="chart" class="chart"></div>
+      <div id="tooltip" class="tooltip" hidden></div>
+      <details class="table-toggle">
+        <summary>Als Tabelle</summary>
+        <table id="table"></table>
+      </details>
+    </details>
+
+    <!-- Einstellungen -->
+    <details id="settings" class="panel">
+      <summary>Ziele &amp; Einstellungen</summary>
+      <form id="goals-form" class="form">
+        <label>Tagesziel <input type="number" min="0" step="50" name="day"></label>
+        <label>Wochenziel <input type="number" min="0" step="100" name="week"></label>
+        <label>Monatsziel <input type="number" min="0" step="500" name="month"></label>
+
+        <label class="check"><input type="checkbox" name="subtractDeletes"> Gelöschte Wörter abziehen</label>
+        <label>Große Sprünge ignorieren ab
+          <input type="number" min="0" step="50" name="jumpLimit"> Wörtern
+          <small>Einfügen oder Ausschneiden großer Blöcke zählt nicht (0 = aus).</small>
+        </label>
+        <label class="check" id="autostart-row"><input type="checkbox" name="autostart"> Bei diesem Dokument automatisch öffnen</label>
+
+        <button type="submit" class="primary">Speichern</button>
+      </form>
+
+      <div class="form small-actions">
+        <label>Heutigen Wert korrigieren
+          <input type="number" min="0" id="fix-today">
+        </label>
+        <button type="button" id="fix-today-btn">Übernehmen</button>
+        <hr>
+        <button type="button" id="export-btn">Daten sichern (JSON)</button>
+        <label class="file-btn">Sicherung laden <input type="file" id="import-file" accept="application/json"></label>
+      </div>
+    </details>
+
+    <!-- Testmodus außerhalb von Word -->
+    <section id="demo" class="panel demo" hidden>
+      <h2>Testmodus (außerhalb von Word)</h2>
+      <p>Tippe hier, um das Zählen auszuprobieren.</p>
+      <textarea id="demo-text" rows="5" placeholder="Hier schreiben …"></textarea>
+    </section>
+  </main>
+
+  <script src="taskpane.js"></script>
+</body>
+</html>
